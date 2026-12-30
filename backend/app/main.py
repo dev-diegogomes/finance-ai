@@ -6,9 +6,13 @@ from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import Session
 
 from app.core.database import get_session
+from app.modules.auth.router import router as auth_router
+from app.modules.users.router import router as users_router
 
 logger = logging.getLogger(__name__)
 app = FastAPI(title="Finance AI")
+app.include_router(auth_router)
+app.include_router(users_router)
 
 
 @app.get("/api/health")
