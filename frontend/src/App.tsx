@@ -1,47 +1,46 @@
-import { useCallback, useEffect, useState } from "react";
+import { useEffect, useState } from "react";
+import AccountsPage from "./features/accounts/AccountsPage";
+import AuthPage from "./features/auth/AuthPage";
+import { logout, refreshSession } from "./lib/api";
 
-type Status = "loading" | "ok" | "error";
-
-const messages: Record<Status, [string, string]> = {
-  loading: ["Verificando a conexão…", "text-navy"],
-  ok: ["API e banco de dados conectados.", "text-income"],
-  error: ["Sem conexão. Confira se o backend e o banco estão rodando.", "text-expense"],
-};
+type Session = "loading" | "in" | "out";
 
 export default function App() {
-  const [status, setStatus] = useState<Status>("loading");
-
-  const check = useCallback(async () => {
-    setStatus("loading");
-    try {
-      const response = await fetch("/api/health");
-      setStatus(response.ok ? "ok" : "error");
-    } catch {
-      setStatus("error");
-    }
-  }, []);
+  const [session, setSession] = useState<Session>("loading");
+  const [error, setError] = useState("");
 
   useEffect(() => {
-    void check();
-  }, [check]);
+    refreshSession()
+      .then((ok) => setSession(ok ? "in" : "out"))
+      .catch(() => setSession("out"));
+  }, []);
 
-  const [message, color] = messages[status];
+  if (session === "loading") return <p className="p-6">Carregando…</p>;
+  if (session === "out") return <AuthPage onLogin={() => setSession("in")} />;
+
+  async function leave() {
+    try {
+      await logout();
+      setError("");
+      setSession("out");
+    } catch {
+      setError("Não foi possível sair. Tente novamente.");
+    }
+  }
 
   return (
-    <main className="min-h-screen bg-canvas text-navy">
-      <header className="bg-navy px-6 py-4 text-xl font-bold text-white">Finance AI</header>
-      <section className="mx-auto max-w-xl px-6 py-12">
-        <h1 className="text-2xl font-bold">Status do sistema</h1>
-        <p role="status" className={`mt-3 ${color}`}>{message}</p>
-        <button
-          type="button"
-          onClick={() => void check()}
-          disabled={status === "loading"}
-          className="mt-6 rounded-md bg-brand px-4 py-2 font-medium text-white disabled:opacity-50"
-        >
-          Verificar novamente
+    <div className="min-h-screen bg-canvas text-navy md:flex">
+      <nav className="flex items-center justify-between bg-navy p-4 text-white md:w-56 md:flex-col md:items-stretch md:justify-start md:gap-6">
+        <strong className="text-xl">Finance AI</strong>
+        <span className="rounded-md bg-white/10 px-3 py-2" aria-current="page">Contas</span>
+        <button type="button" onClick={() => void leave()} className="text-left underline md:mt-auto">
+          Sair
         </button>
-      </section>
-    </main>
+      </nav>
+      <main className="flex-1 p-6">
+        {error && <p role="alert" className="mb-4 text-expense">{error}</p>}
+        <AccountsPage />
+      </main>
+    </div>
   );
 }
