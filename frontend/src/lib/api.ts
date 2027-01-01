@@ -26,19 +26,24 @@ export class ApiError extends Error {
   }
 }
 
-export async function api<T>(path: string, body?: unknown, retry = true): Promise<T> {
+export async function api<T>(
+  path: string,
+  body?: unknown,
+  method = body === undefined ? "GET" : "POST",
+  retry = true,
+): Promise<T> {
   const headers: Record<string, string> = {};
   if (token) headers.Authorization = `Bearer ${token}`;
   if (body !== undefined) headers["Content-Type"] = "application/json";
 
   const response = await fetch(`/api${path}`, {
-    method: body === undefined ? "GET" : "POST",
+    method,
     headers,
     body: body === undefined ? undefined : JSON.stringify(body),
   });
 
   if (response.status === 401 && retry && token && (await refreshSession())) {
-    return api<T>(path, body, false);
+    return api<T>(path, body, method, false);
   }
   if (!response.ok) {
     const data = await response.json().catch(() => null);
@@ -46,6 +51,7 @@ export async function api<T>(path: string, body?: unknown, retry = true): Promis
       typeof data?.detail === "string" ? data.detail : "Confira os dados informados.";
     throw new ApiError(response.status, message);
   }
+  if (response.status === 204) return undefined as T;
   return response.json();
 }
 
