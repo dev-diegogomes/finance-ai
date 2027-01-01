@@ -2,12 +2,14 @@ import { useEffect, useState } from "react";
 import AccountsPage from "./features/accounts/AccountsPage";
 import AuthPage from "./features/auth/AuthPage";
 import CategoriesPage from "./features/categories/CategoriesPage";
+import DashboardPage from "./features/dashboard/DashboardPage";
 import TransactionsPage from "./features/transactions/TransactionsPage";
 import { logout, refreshSession } from "./lib/api";
 
 type Session = "loading" | "in" | "out";
 
 const pages = {
+  Painel: DashboardPage,
   Contas: AccountsPage,
   Lançamentos: TransactionsPage,
   Categorias: CategoriesPage,
@@ -16,7 +18,7 @@ type PageName = keyof typeof pages;
 
 export default function App() {
   const [session, setSession] = useState<Session>("loading");
-  const [page, setPage] = useState<PageName>("Contas");
+  const [page, setPage] = useState<PageName>("Painel");
   const [error, setError] = useState("");
 
   useEffect(() => {
@@ -32,7 +34,7 @@ export default function App() {
     try {
       await logout();
       setError("");
-      setPage("Contas");
+      setPage("Painel");
       setSession("out");
     } catch {
       setError("Não foi possível sair. Tente novamente.");
